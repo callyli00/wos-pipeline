@@ -17,6 +17,7 @@
 
 ### Changed
 
+- 分发：0.5.0 起以 GitHub 源安装（`dsh plugin --profile desktop add github:callyli00/wos-pipeline`）；`catalog/index.json` 的 0.5.0 条目改为 commit-pinned git 源（`source.type: "git"` + commit），0.4.0 保留 npm 历史条目。
 - `wos_run_create` 描述与返回补上 `preflight`；`wos_run_status` 增加 `preflight` 并纳入阻塞判定。
 - `data/playbook/created.md` 把「开工预检（wos_preflight）」写成第一步；README 增加预检说明与配置项。
 

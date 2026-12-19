@@ -73,7 +73,20 @@ created → imported → classified → downloading → downloaded → parsed �
 
 ## 安装
 
-### 从 npm（推荐，可被市场检测更新）
+### 从 GitHub（当前推荐）
+
+```bash
+# 在 DSH profile 目录
+dsh plugin --profile desktop add github:callyli00/wos-pipeline
+```
+
+GitHub 源按仓库 `main` 的最新提交安装。`catalog/index.json` 里的 0.5.0 条目用 commit-pinned 的 git 源登记（`source.type: "git"` + 40 位 commit），插件市场按 commit 检测版本更新。也可以钉到某个提交/标签：
+
+```bash
+dsh plugin --profile desktop add "git+https://github.com/callyli00/wos-pipeline.git#<commit-or-tag>"
+```
+
+### 从 npm（可选）
 
 ```bash
 # 在 DSH profile 目录

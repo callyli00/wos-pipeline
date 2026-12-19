@@ -14,8 +14,8 @@
       "name": "dsh-wos-pipeline",
       "title": "WOS 文献流水线 / WOS Literature Pipeline",
       "description": {
-        "zh": "Web of Science 文献流水线：7 阶段账本状态机、检索式迭代历史与数量闸门（未过闸门强制用户确认检索词）、PDF 收编与 %PDF- 审计、解析编排（复用 dsh-pdf-mineru）、知识库骨架与五层 lint/index。共 15 个工具。",
-        "en": "Web of Science literature pipeline: a 7-stage ledger state machine with query-iteration history and a count gate that forces user confirmation, PDF intake with %PDF- auditing, parse orchestration (via dsh-pdf-mineru), and knowledge-base scaffolding plus five-layer lint/index. 15 tools."
+        "zh": "Web of Science 文献流水线：7 阶段账本状态机、检索式迭代历史与数量闸门（未过闸门强制用户确认检索词）、PDF 收编与 %PDF- 审计、解析编排（复用 dsh-pdf-mineru）、知识库骨架与五层 lint/index、浏览器作业守卫与开工预检（wos_preflight：bsk 打开 WOS 验连通与下载通道）。共 20 个工具。",
+        "en": "Web of Science literature pipeline: a 7-stage ledger state machine with query-iteration history and a count gate that forces user confirmation, PDF intake with %PDF- auditing, parse orchestration (via dsh-pdf-mineru), knowledge-base scaffolding plus five-layer lint/index, browser guards and a startup preflight (wos_preflight: opens WOS via bsk and verifies connectivity and the download channel). 20 tools."
       },
       "homepage": "https://github.com/callyli00/wos-pipeline#readme",
       "repository": {
@@ -38,6 +38,18 @@
         "sortKeys": {}
       },
       "versions": [
+        {
+          "version": "0.5.0",
+          "publishTimestamp": 1797697158,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/callyli00/wos-pipeline",
+            "commit": "1b0b4c62f8b5072be530bf5cf9f8c582cd71e2d4"
+          },
+          "engines": {
+            "node": ">=18"
+          }
+        },
         {
           "version": "0.4.0",
           "publishTimestamp": 1792889623,
