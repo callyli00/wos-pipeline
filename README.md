@@ -124,7 +124,7 @@ npm test          # smoke + load + tools-exec，不需要网络与浏览器（wo
 ## 依赖
 
 - **必需**：DSH 本体（提供 `tools` 服务与浏览器插件）
-- **浏览器阶段与预检需要** BrowserSkill（`bsk` CLI + daemon + 已连接的浏览器）：`wos_preflight` 直接调 bsk CLI 打开 WOS 并做下载探针；正式下载时经 browser-skill 的 `bsk_*` 工具操作同一浏览器。
+- **浏览器阶段与预检需要** [`@wxg-prc-cpg/browser-skill-dsh-plugin`](https://www.npmjs.com/package/@wxg-prc-cpg/browser-skill-dsh-plugin)（已在 `peerDependencies` 声明，**必需**；它管理 BrowserSkill 的 `bsk` CLI + daemon + 已连接的浏览器）：`wos_preflight` 直接调 bsk CLI 打开 WOS 并做下载探针；正式下载时经 browser-skill 的 `bsk_*` 工具操作同一浏览器。`bsk` 本身是独立安装的二进制（不是 npm 包），安装后还需在 Chrome 里连着 BrowserSkill 扩展。
 - **解析阶段需要** [`dsh-pdf-mineru`](https://www.npmjs.com/package/dsh-pdf-mineru)：本插件不重造 MinerU 客户端，
   只负责"该解析哪些、产物该落在哪、状态怎么回填"。未安装时前四个阶段仍可正常使用。
 - **不需要任何 skill**：七个阶段的口径全部内置于 `data/playbook/*.md`，由工具在合适的时点带出来。

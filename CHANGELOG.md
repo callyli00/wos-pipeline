@@ -11,7 +11,8 @@
   - 新建 run 的 `next` 固定指向它（先于检索式闸门）：打开 WOS 高级检索页 → 确认浏览器已连接、页面可达且是 Web of Science、检索界面已渲染、无验证码 → 实测 `<run>/downloads` 与 `~/Downloads` 可写 + 用本地测试页真实下载一次（校验 `%PDF-`）；
   - 结果写入 `run.preflight`（status / checks / evidence / attempts）；`status` 不是 `passed` 前：`wos_import_records` 抛 `PREFLIGHT_REQUIRED`，`wos_download_plan` 返回 `blocked:true`；
   - 预检使用独立 bsk scope，结束即 `bsk close`，不残留 tab；未登录（Sign In 可见）只记 warning（`wos_access`），不判失败；
-  - 配置新增 `bskPath` 与 `preflight.{url,browser,timeoutMs}`。
+  - 配置新增 `bskPath` 与 `preflight.{url,browser,timeoutMs}`；
+  - `package.json` 增加必需 peerDependency `@wxg-prc-cpg/browser-skill-dsh-plugin >=0.6.0`（bsk 本身是独立安装的 CLI，不是 npm 包，只能靠运行时 `findBskExecutable` 检查）。
 - 测试：smoke 91 → 97（新增预检状态机断言），tools-exec 56 → 58（预检门）。
 
 ### Changed

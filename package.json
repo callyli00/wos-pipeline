@@ -46,6 +46,7 @@
     "CHANGELOG.md"
   ],
   "peerDependencies": {
+    "@wxg-prc-cpg/browser-skill-dsh-plugin": ">=0.6.0",
     "dsh-pdf-mineru": ">=0.2.0"
   },
   "peerDependenciesMeta": {
