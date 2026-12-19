@@ -22,6 +22,8 @@ import {
   waiveGate,
   ensureGuard,
   guardBlock,
+  ensurePreflight,
+  preflightBlock,
   noteIntakeGuard,
   reportHygiene,
   setHumanGate,
@@ -143,6 +145,16 @@ async function main() {
   });
   check('建 run 成功', created && fs.existsSync(path.join(run.dir, 'run.json')));
   check('初始 stage=created', run.stage === 'created');
+  check('新建 run 的下一步固定是 wos_preflight', nextStep(run).tool === 'wos_preflight', nextStep(run).tool);
+  check('新建 run 带 preflight 块（pending / required）', ensurePreflight(run)?.status === 'pending' && ensurePreflight(run)?.required === true);
+
+  // 后续断言只关心闸门与守卫：先把开工预检记为通过
+  {
+    const live = readRun(run.dir);
+    live.preflight = { ...live.preflight, status: 'passed' };
+    writeRun(live);
+    run.preflight.status = 'passed';
+  }
 
   // 直接模拟 import 的核心逻辑（工具层，绕过 schema 校验部分）
   const simulateImport = ({ query, acceptOutOfRange, acceptReason }) => {
@@ -435,6 +447,27 @@ async function main() {
       '全部清空后不再被守卫拦截',
       nextStep(run).tool !== 'wos_browser_hygiene' && nextStep(run).tool !== 'wos_human_verify',
     );
+  }
+
+  console.log('\n[12] 开工预检状态机（preflight gate）');
+  {
+    const base = readRun(run.dir);
+    const fresh = JSON.parse(JSON.stringify(base));
+    fresh.preflight = { required: true, status: 'pending', attempts: 0, checks: [], startedAt: null, finishedAt: null };
+    const pendingStep = nextStep(fresh);
+    check('preflight pending → next 指向 wos_preflight', pendingStep.tool === 'wos_preflight' && pendingStep.preflight === true);
+
+    fresh.preflight.status = 'failed';
+    fresh.preflight.error = 'bsk 不可用';
+    const failedStep = nextStep(fresh);
+    check('preflight failed → 仍指向 wos_preflight 且带原因', failedStep.tool === 'wos_preflight' && String(failedStep.reason).includes('bsk 不可用'));
+
+    fresh.preflight.status = 'passed';
+    check('preflight passed → 阻塞解除', preflightBlock(fresh) === null);
+
+    const legacy = JSON.parse(JSON.stringify(base));
+    delete legacy.preflight;
+    check('无 preflight 块的老账本不强制预检', preflightBlock(legacy) === null);
   }
 
   console.log(`\n结果：${pass} 通过，${failures.length} 失败`);

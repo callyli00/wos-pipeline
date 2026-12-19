@@ -62,6 +62,22 @@ async function main() {
     }).run.dir;
   }
 
+  // 新建 run 的开工预检门：未通过前下载计划被拦、导入被拒；随后把预检记为通过，继续后面的断言
+  if (tmpRoot) {
+    const gatePlan = await call('wos_download_plan', { dir });
+    check('预检未通过时 wos_download_plan 被拦', gatePlan.blocked === true && gatePlan.requiredTool === 'wos_preflight', JSON.stringify(gatePlan.requiredTool));
+    try {
+      await call('wos_import_records', { dir, path: path.join(os.tmpdir(), 'nope.txt'), query: 'TS=(x)' });
+      check('预检未通过时 wos_import_records 被拒', false, '居然通过了');
+    } catch (error) {
+      check('预检未通过时 wos_import_records 被拒', String(error.message).includes('PREFLIGHT_REQUIRED'), String(error.message).slice(0, 80));
+    }
+    const { readRun, writeRun } = await import('../lib/run.js');
+    const live = readRun(dir);
+    live.preflight = { ...live.preflight, status: 'passed' };
+    writeRun(live);
+  }
+
   console.log('\n[1] 只读工具在真实账本上必须返回 lossless JSON');
   const status = await call('wos_run_status', { dir, verifyDisk: false });
   check('wos_run_status 不报 invalid output', scan(status).length === 0, scan(status).join(', '));

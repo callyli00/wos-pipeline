@@ -41,6 +41,7 @@ console.log(`契约校验：${bad === 0 ? 'ok' : `${bad} 个不合法`}，重名
 const expected = [
   'wos_run_create',
   'wos_run_status',
+  'wos_preflight',
   'wos_import_records',
   'wos_query_revise',
   'wos_records_query',

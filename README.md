@@ -28,12 +28,13 @@ created → imported → classified → downloading → downloaded → parsed �
 每次推进都有前置条件，不满足就拒绝并说明该补哪一步。`records.md` 是账本的**只读视图**（由 `run.json` 渲染），
 模型没有直接写它的路径——从结构上消灭了「手改 Markdown 表把四张表改坏三张」这类事故。
 
-## 19 个工具
+## 20 个工具
 
 | 阶段 | 工具 | 作用 |
 | --- | --- | --- |
-| created | `wos_run_create` | 建账本（主题 + 已确认检索式） |
+| created | `wos_run_create` | 建账本（主题 + 已确认检索式）；新建后 `next` 固定指向 `wos_preflight` |
 | | `wos_run_status` | 阶段、计数、闸门、迭代历史、下一步；不带参数则列出所有 run |
+| | `wos_preflight` | 开工预检：bsk CLI 打开 WOS，验连通性、检索界面与下载通道；未通过前导入与下载计划被拒 |
 | imported | `wos_import_records` | 解析 WOS Full Record 导出、判闸门、记迭代历史（`query` 必填并核对） |
 | | `wos_query_revise` | 改检索式，**强制 `confirmedByUser`**；超过轮次上限还需 `userDecided` |
 | classified | `wos_records_query` | 分页读记录（可按分级/状态过滤，可选摘要） |
@@ -59,6 +60,17 @@ created → imported → classified → downloading → downloaded → parsed �
    `bsk_session start` 默认后台开窗，prompt 里要让用户切到 Agent 窗口。
 3. **单线程 + tab 收敛。** 同一时刻只允许一个下载；`target=_blank` 每点一次开一个新 tab，**收编后立刻 `bsk_tabs close`**，agent tab 应恒为 1。
 
+## 开工预检（wos_preflight）
+
+新建的 run 第一步固定是 `wos_preflight`（在 `nextStep` 里排在检索式闸门之前）。它直接通过 bsk CLI 驱动 BrowserSkill daemon，不依赖 `bsk_*` 工具是否已注册：
+
+- `bsk browsers --json`：确认有已连接的浏览器实例；
+- `bsk open <WOS 高级检索页>` + `observe`：页面可达、是 Web of Science、检索界面已渲染、未见人机验证；
+- 下载通道实测：`<run>/downloads` 与 `~/Downloads` 可写，并用本地测试页真实执行一次 `bsk download`（校验 `%PDF-`）；未登录（Sign In 可见）只记 warning（`wos_access`），不判失败；
+- 预检使用独立的 bsk scope，结束即 `bsk close`，不残留 tab。
+
+结果写入 `run.json` 的 `preflight` 块（`status: pending|passed|failed`、`checks[]`、`evidence`、`attempts`）。`status` 不是 `passed` 时：`nextStep` 指向 `wos_preflight`，`wos_import_records` 抛 `PREFLIGHT_REQUIRED`，`wos_download_plan` 返回 `blocked:true`。老账本（没有 `preflight` 块）不强制预检。
+
 ## 安装
 
 ### 从 npm（推荐，可被市场检测更新）
@@ -78,6 +90,11 @@ npm i dsh-wos-pipeline
     wikiRoot: ''
     gate: { min: 50, max: 300, maxAttempts: 3 }
     pageSize: 20
+    bskPath: ''
+    preflight:
+      url: 'https://webofscience.clarivate.cn/wos/woscc/advanced-search'
+      browser: ''
+      timeoutMs: 20000
 ```
 
 ### 本地开发
@@ -85,8 +102,10 @@ npm i dsh-wos-pipeline
 ```bash
 git clone <this repo>
 cd wos-pipeline
-npm test          # 87 条断言，不需要网络与浏览器
+npm test          # smoke + load + tools-exec，不需要网络与浏览器（wos_preflight 的真实 bsk 探针不在单测里）
 ```
+
+> 真实开工预检的端到端验证：`node` 调 `wos_preflight` 会走 bsk CLI（需要 BrowserSkill daemon + 已连接浏览器），实测打开 WOS、验证检索界面并做一次本地测试页下载（`%PDF-`）。
 
 ## 配置
 
@@ -97,10 +116,15 @@ npm test          # 87 条断言，不需要网络与浏览器
 | `gate.min` / `gate.max` | 50 / 300 | 数量闸门区间 |
 | `gate.maxAttempts` | 3 | 检索式迭代轮次上限 |
 | `pageSize` | 20 | `wos_records_query` 默认页大小 |
+| `bskPath` | 空 | bsk 可执行文件路径；空 = 自动在 PATH 与 `~/.local/bin` 里找 |
+| `preflight.url` | WOS 高级检索页 | `wos_preflight` 打开的检索页 URL |
+| `preflight.browser` | 空 | 指定 bsk 浏览器实例 ID；空 = 取第一个已连接实例 |
+| `preflight.timeoutMs` | 20000 | 页面就绪等待上限（毫秒） |
 
 ## 依赖
 
 - **必需**：DSH 本体（提供 `tools` 服务与浏览器插件）
+- **浏览器阶段与预检需要** BrowserSkill（`bsk` CLI + daemon + 已连接的浏览器）：`wos_preflight` 直接调 bsk CLI 打开 WOS 并做下载探针；正式下载时经 browser-skill 的 `bsk_*` 工具操作同一浏览器。
 - **解析阶段需要** [`dsh-pdf-mineru`](https://www.npmjs.com/package/dsh-pdf-mineru)：本插件不重造 MinerU 客户端，
   只负责"该解析哪些、产物该落在哪、状态怎么回填"。未安装时前四个阶段仍可正常使用。
 - **不需要任何 skill**：七个阶段的口径全部内置于 `data/playbook/*.md`，由工具在合适的时点带出来。

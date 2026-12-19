@@ -12,3 +12,9 @@
           max: 300
           maxAttempts: 3
         pageSize: 20
+        # 开工预检（wos_preflight）用到的 bsk CLI 路径与默认 WOS 检索页
+        bskPath: ''
+        preflight:
+          url: 'https://webofscience.clarivate.cn/wos/woscc/advanced-search'
+          browser: ''
+          timeoutMs: 20000

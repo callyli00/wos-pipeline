@@ -6,6 +6,15 @@
 > 闸门未过（N 出 50–300）时尤其如此——见 `imported` 阶段的硬规则。
 > 插件在导入时核对 `query` 与账本是否一致，不一致直接拒绝。
 
+## 开工预检（wos_preflight）——新建 run 的第一步
+
+新建账本的 `next` 固定指向 `wos_preflight`：它通过 bsk CLI（BrowserSkill daemon）打开 WOS 高级检索页，实测浏览器连接、页面可达与检索界面、是否被人机验证拦住，以及下载通道（`<run>/downloads`、`~/Downloads` 可写 + 用本地测试页真实下载一次并校验 `%PDF-`）。**`status: passed` 之前，`wos_import_records` 与 `wos_download_plan` 会被拒绝。**
+
+- 直接调 `wos_preflight {runId:"…"}`（或 dir）即可，不需要手写 bsk 步骤；不要用 `web_fetch` 去猜 WOS 能不能访问——该环境里常被 DNS/SSRF 拦掉。
+- 看返回的 `checks[]`：`ok:false` 且 `critical:true` 的 `detail` 就是失败原因（bsk 不在 PATH / 浏览器没连上 / 页面被挑战 / 下载目录不可写 / 下载探针失败）；修好后重跑 `wos_preflight`。
+- `warnings[]` 里的 `wos_access` 只是提示：未登录（Sign In 可见）时检索页仍可用，但出版商全文下载可能受订阅限制。
+- 预检使用独立的 bsk scope 并在结束时自己关闭，不占用/不残留工作 tab；通过后按下面正常流程做检索。
+
 ## 检索式怎么写
 
 - 维度从主题涌现，不套预设分类表；同维度变体用 OR，跨维度要求用 AND。
